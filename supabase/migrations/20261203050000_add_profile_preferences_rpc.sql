@@ -21,7 +21,9 @@ AS $$
   WHERE p.id = (SELECT auth.uid());
 $$;
 
-REVOKE ALL ON FUNCTION public.get_my_profile_preferences() FROM PUBLIC;
+-- SECURITY DEFINER is intentional: app.profiles is in a private schema.
+-- Keep the RPC callable only by signed-in users, and scope rows to auth.uid().
+REVOKE ALL ON FUNCTION public.get_my_profile_preferences() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_my_profile_preferences() TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.update_my_profile_preferences(
@@ -57,5 +59,5 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.update_my_profile_preferences(text, text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.update_my_profile_preferences(text, text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.update_my_profile_preferences(text, text, text) TO authenticated;

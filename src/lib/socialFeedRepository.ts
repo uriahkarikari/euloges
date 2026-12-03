@@ -42,8 +42,10 @@ export async function loadSocialFeed(channel: SocialChannel): Promise<SocialPost
     ? await supabase.rpc("get_social_author_profiles", { p_author_ids: authorIds })
     : { data: [], error: null };
   if (profilesError) throw profilesError;
-  const avatarByAuthor = new Map(
-    (authorProfiles ?? []).map((profile) => [profile.id, profile.avatar_url as string | null]),
+  type AuthorProfile = { id: string; display_name: string | null; username: string | null; avatar_url: string | null };
+  const profiles = (authorProfiles ?? []) as unknown as AuthorProfile[];
+  const avatarByAuthor = new Map<string, string | null>(
+    profiles.map((profile): [string, string | null] => [profile.id, profile.avatar_url]),
   );
 
   return Promise.all(rows.map(async (row) => {

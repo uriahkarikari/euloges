@@ -11,6 +11,11 @@ import {
   type SocialPost,
 } from "@/lib/socialFeedRepository";
 
+function authorInitials(name: string): string {
+  const parts = name.trim().split(/\\s+/).filter(Boolean);
+  return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : parts[0]?.slice(0, 2) || "L").toUpperCase();
+}
+
 export default function SocialPostCard({ post, onChanged }: { post: SocialPost; onChanged: () => void }) {
   const [liked, setLiked] = useState(post.likedByMe);
   const [likes, setLikes] = useState(post.likeCount);
@@ -75,11 +80,18 @@ export default function SocialPostCard({ post, onChanged }: { post: SocialPost; 
     <article className="rounded-2xl border border-[#E9E2D8] bg-white p-5 shadow-sm">
       {post.visibility === "private" && <p className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-[#9A762F]">Private · Only you</p>}
       <header className="flex items-start justify-between gap-3">
-        <div>
-          <p className="font-semibold text-[#302F2B]">{post.authorName}</p>
-          <p className="mt-1 text-xs text-[#918A80]">{post.channel === "legacy" ? "Legacy" : "Lifestyle"} · {timestamp}</p>
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E9E2D8] bg-[#F7F4EF] text-sm font-semibold text-[#8B7443]">
+            {post.authorAvatarUrl
+              ? <img src={post.authorAvatarUrl} alt={`${post.authorName}'s profile`} className="h-full w-full object-cover" />
+              : authorInitials(post.authorName)}
+          </div>
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-[#302F2B]">{post.authorName}</p>
+            <p className="mt-1 text-xs text-[#918A80]">{post.channel === "legacy" ? "Legacy" : "Lifestyle"} · {timestamp}</p>
+          </div>
         </div>
-        <span className="rounded-full bg-[#F7F4EF] px-3 py-1 text-[10px] text-[#817B72]">{post.channel}</span>
+        <span className="shrink-0 rounded-full bg-[#F7F4EF] px-3 py-1 text-[10px] text-[#817B72]">{post.channel}</span>
       </header>
       <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-[#514C45]">{post.content}</p>
       {post.mediaUrl && <img src={post.mediaUrl} alt="" className="mt-4 max-h-[480px] w-full rounded-xl object-contain bg-[#F7F4EF]" />}

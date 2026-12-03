@@ -26,6 +26,7 @@ export default function MobileNav() {
             <Link href="/home" onClick={closeMenu} className="block rounded-xl px-3 py-2.5 hover:bg-[#F7F4EF]">Home and channels</Link>
             <Link href="/memorials" onClick={closeMenu} className="block rounded-xl px-3 py-2.5 hover:bg-[#F7F4EF]">My Euloges</Link>
             <Link href="/analytics" onClick={closeMenu} className="block rounded-xl px-3 py-2.5 hover:bg-[#F7F4EF]">Insights</Link>
+            <Link href="/settings" onClick={closeMenu} className="block rounded-xl px-3 py-2.5 hover:bg-[#F7F4EF]">Settings</Link>
             <div className="my-3 border-t border-[#EEE9E1]" />
             <Link href="/create-brochure" onClick={closeMenu} className="block rounded-xl px-3 py-2.5 hover:bg-[#F7F4EF]">Create a brochure</Link>
             <button type="button" onClick={createMemorial} className="block w-full rounded-xl px-3 py-2.5 text-left hover:bg-[#F7F4EF]">Create a memorial</button>

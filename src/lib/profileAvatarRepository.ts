@@ -11,7 +11,8 @@ export async function loadMyProfileAvatar(): Promise<string | null> {
 
   const { data, error } = await supabase.rpc("get_my_profile_avatar").maybeSingle();
   if (error) throw error;
-  return data?.avatar_url ?? null;
+  const profile = data as { avatar_url: string | null } | null;
+  return profile?.avatar_url ?? null;
 }
 
 export async function saveProfileAvatar(file: File): Promise<string> {

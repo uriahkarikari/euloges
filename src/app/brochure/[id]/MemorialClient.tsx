@@ -11,7 +11,7 @@ import {
 
 import Interactions from "@/components/brochure/Interactions";
 import MemorialHeader from "@/components/brochure/MemorialHeader";
-
+import { loadCondolenceBook } from "@/lib/condolenceBookRepository";
 import {
   approveMemorialMessage,
   canModerateMemorial,
@@ -82,6 +82,10 @@ export default function PublicBrochurePage() {
     null,
   );
 
+  const [condolenceBookStatus, setCondolenceBookStatus] = useState<
+    "open" | "closed" | "archived" | null
+  >(null);
+
   const [authorized, setAuthorized] = useState(false);
   const [inputCode, setInputCode] = useState("");
   const [accessError, setAccessError] = useState("");
@@ -119,11 +123,13 @@ export default function PublicBrochurePage() {
           loadedInteractions,
           moderationAllowed,
           visitorHasLitCandle,
+          condolenceBook,
         ] = await Promise.all([
           loadBrochureFromSupabase(id),
           loadMemorialInteractions(id),
           canModerateMemorial(id),
           hasVisitorLitCandle(id),
+          loadCondolenceBook(id),
         ]);
 
         if (cancelled) {
@@ -131,6 +137,8 @@ export default function PublicBrochurePage() {
         }
 
         setBrochure(saved);
+
+        setCondolenceBookStatus(condolenceBook?.book.status ?? null);
 
         if (!saved) {
           setLoaded(true);
@@ -539,6 +547,46 @@ async function submitMessage(): Promise<boolean> {
           candles={interactions.candles.length}
         />
 
+        {canModerate && (
+          <section className="rounded-2xl border border-[#7A9B8E]/20 bg-white p-6 shadow-sm">
+            <h2 className="text-lg font-semibold text-[#2F2F2F]">
+              Book of Condolence
+            </h2>
+
+            <p className="mt-1 text-sm text-gray-500">
+              Manage messages of sympathy and remembrance for this memorial.
+            </p>
+
+            {/* Status badge goes here */}
+
+            <span
+              className={`mt-3 inline-flex w-fit rounded-full px-3 py-1 text-xs font-medium ${
+                condolenceBookStatus === "open"
+                  ? "bg-green-100 text-green-700"
+                  : condolenceBookStatus === "closed"
+                    ? "bg-gray-100 text-gray-600"
+                    : condolenceBookStatus === "archived"
+                      ? "bg-amber-100 text-amber-700"
+                      : "bg-blue-50 text-blue-700"
+              }`}
+            >
+              {condolenceBookStatus
+                ? condolenceBookStatus.charAt(0).toUpperCase() +
+                  condolenceBookStatus.slice(1)
+                : "Not created"}
+            </span>
+
+            <div className="mt-4">
+              <Link
+                href={`/condolence-books?memorial=${id}`}
+                className="inline-flex rounded-xl bg-[#7A9B8E] px-5 py-3 text-sm font-medium text-white"
+              >
+                Manage Book →
+              </Link>
+            </div>
+          </section>
+        )}
+
         {brochure.bio && (
           <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
             <h2 className="text-lg font-semibold">Biography</h2>
@@ -580,49 +628,49 @@ async function submitMessage(): Promise<boolean> {
           onSubmitMessage={submitMessage}
           candleLit={candleLit}
           onShare={async () => {
-  const memorialUrl = `${window.location.origin}/brochure/${id}`;
+            const memorialUrl = `${window.location.origin}/brochure/${id}`;
 
-  if (navigator.share) {
-    try {
-      await navigator.share({
-        title: brochure.name
-          ? `Remembering ${brochure.name}`
-          : "Lifebree Memorial",
-        text: brochure.name
-          ? `Remember ${brochure.name} on Lifebree.`
-          : "View this memorial on Lifebree.",
-        url: memorialUrl,
-      });
-    } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") {
-        return;
-      }
+            if (navigator.share) {
+              try {
+                await navigator.share({
+                  title: brochure.name
+                    ? `Remembering ${brochure.name}`
+                    : "Lifebree Memorial",
+                  text: brochure.name
+                    ? `Remember ${brochure.name} on Lifebree.`
+                    : "View this memorial on Lifebree.",
+                  url: memorialUrl,
+                });
+              } catch (error) {
+                if (error instanceof Error && error.name === "AbortError") {
+                  return;
+                }
 
-      setMessageNotice({
-        type: "error",
-        text: "We couldn't share this memorial. Please try again.",
-      });
-    }
+                setMessageNotice({
+                  type: "error",
+                  text: "We couldn't share this memorial. Please try again.",
+                });
+              }
 
-    return;
-  }
+              return;
+            }
 
-  try {
-    await navigator.clipboard.writeText(memorialUrl);
+            try {
+              await navigator.clipboard.writeText(memorialUrl);
 
-    setMessageNotice({
-      type: "success",
-      text: "Memorial link copied to your clipboard.",
-    });
-  } catch (error) {
-    console.error("Unable to copy memorial link:", error);
+              setMessageNotice({
+                type: "success",
+                text: "Memorial link copied to your clipboard.",
+              });
+            } catch (error) {
+              console.error("Unable to copy memorial link:", error);
 
-    setMessageNotice({
-      type: "error",
-      text: "We couldn't copy the memorial link. Please try again.",
-    });
-  }
-}}
+              setMessageNotice({
+                type: "error",
+                text: "We couldn't copy the memorial link. Please try again.",
+              });
+            }
+          }}
         />
 
         {canModerate && (

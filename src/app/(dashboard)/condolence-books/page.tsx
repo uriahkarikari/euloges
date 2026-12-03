@@ -6,6 +6,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { QRCodeCanvas } from "qrcode.react";
 
 import {
+  listUserMemorials,
+  type MemorialListItem,
+} from "@/lib/memorialRepository";
+
+import {
   closeCondolenceBook,
   getOrCreateCondolenceBook,
   openCondolenceBook,
@@ -30,6 +35,8 @@ export default function CondolenceBooksPage() {
   const searchParams = useSearchParams();
   const memorialId = searchParams.get("memorial");
 
+  const [memorials, setMemorials] = useState<MemorialListItem[]>([]);
+
   const [showQrCode, setShowQrCode] = useState(false);
   const [changingBookStatus, setChangingBookStatus] = useState(false);
   const [reviewingEntryId, setReviewingEntryId] = useState<string | null>(null);
@@ -41,10 +48,24 @@ async function hydratePage() {
   setLoading(true);
 
   if (!memorialId) {
-    if (!cancelled) {
-      setBrochure(null);
-      setBookData(null);
-      setLoading(false);
+    try {
+      const items = await listUserMemorials();
+
+      if (!cancelled) {
+        setMemorials(items);
+        setBrochure(null);
+        setBookData(null);
+      }
+    } catch (error) {
+      console.error("Unable to load memorials:", error);
+
+      if (!cancelled) {
+        alert("Unable to load your memorials.");
+      }
+    } finally {
+      if (!cancelled) {
+        setLoading(false);
+      }
     }
 
     return;
@@ -241,23 +262,91 @@ async function hydratePage() {
     );
   }
 
-  if (!brochure || !bookData) {
-    return (
-      <section className="rounded-2xl border border-black/10 bg-white p-8 shadow-sm">
-        <p className="text-sm text-black/50">
-          No memorial has been created yet.
-        </p>
+    if (!memorialId) {
+      return (
+        <div className="space-y-5">
+          <section className="rounded-2xl border border-black/10 bg-white p-8 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#7A9B8E]">
+              Euloges
+            </p>
 
-        <button
-          type="button"
-          onClick={() => router.push(`/create-brochure?new=${crypto.randomUUID()}`)}
-          className="mt-4 inline-flex rounded-xl bg-[#2F2F2F] px-4 py-2.5 text-sm font-medium text-white"
-        >
-          Create Memorial
-        </button>
-      </section>
-    );
-  }
+            <h1 className="mt-2 text-2xl font-semibold text-[#2F2F2F]">
+              Book of Condolence
+            </h1>
+
+            <p className="mt-2 text-sm leading-6 text-black/55">
+              Choose a memorial to open its Book of Condolence, or create a
+              memorial to begin.
+            </p>
+          </section>
+
+          {memorials.length === 0 ? (
+            <section className="rounded-2xl border border-black/10 bg-white p-8 shadow-sm">
+              <h2 className="text-lg font-semibold text-[#2F2F2F]">
+                No memorials yet
+              </h2>
+
+              <p className="mt-2 text-sm text-black/55">
+                Create a memorial first, then you can create and manage its Book
+                of Condolence.
+              </p>
+
+              <button
+                type="button"
+                onClick={() =>
+                  router.push(`/create-brochure?new=${crypto.randomUUID()}`)
+                }
+                className="mt-5 rounded-xl bg-[#2F2F2F] px-4 py-2.5 text-sm font-medium text-white"
+              >
+                Create Memorial
+              </button>
+            </section>
+          ) : (
+            <section className="grid gap-3">
+              {memorials.map((memorial) => (
+                <article
+                  key={memorial.id}
+                  className="flex flex-col gap-4 rounded-2xl border border-black/10 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <h2 className="font-semibold text-[#2F2F2F]">
+                      {memorial.name || "Untitled Memorial"}
+                    </h2>
+                    <p className="mt-1 text-sm text-black/50">
+                      Open the Book of Condolence for this memorial.
+                    </p>
+                  </div>
+
+                  <Link
+                    href={`/condolence-books?memorial=${memorial.id}`}
+                    className="inline-flex w-fit rounded-xl bg-[#2F2F2F] px-4 py-2.5 text-sm font-medium text-white"
+                  >
+                    Open Book
+                  </Link>
+                </article>
+              ))}
+            </section>
+          )}
+        </div>
+      );
+    }
+
+    if (!brochure || !bookData) {
+      return (
+        <section className="rounded-2xl border border-black/10 bg-white p-8 shadow-sm">
+          <p className="text-sm text-black/50">
+            This memorial could not be loaded.
+          </p>
+
+          <Link
+            href="/condolence-books"
+            className="mt-4 inline-flex rounded-xl bg-[#2F2F2F] px-4 py-2.5 text-sm font-medium text-white"
+          >
+            Choose a memorial
+          </Link>
+        </section>
+      );
+    }
 
   const isOpen = bookData.book.status === "open";
 

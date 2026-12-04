@@ -100,9 +100,11 @@ export default function SocialPostCard({ post, onChanged }: { post: SocialPost; 
       <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[#514C45]">{post.content}</p>
       {post.location && <p className="mt-2 text-xs text-[#918A80]">⌖ {post.location}</p>}
       {post.taggedUsernames.length > 0 && <p className="mt-2 text-xs text-[#918A80]">With {post.taggedUsernames.map((name) => `@${name}`).join(", ")}</p>}
-      {post.mediaUrl && (post.mediaType === "video"
-        ? <video src={post.mediaUrl} controls playsInline className="mt-4 max-h-[480px] w-full rounded-xl bg-[#F7F4EF]" />
-        : <img src={post.mediaUrl} alt="" className="mt-4 max-h-[480px] w-full rounded-xl object-contain bg-[#F7F4EF]" />)}
+      {post.mediaUrls.length > 0 && <div className={`mt-4 grid gap-2 ${post.mediaUrls.length > 1 ? "sm:grid-cols-2" : "grid-cols-1"}`}>
+        {post.mediaUrls.map((url, index) => post.mediaType === "video"
+          ? <video key={url} src={url} controls playsInline className="max-h-[480px] w-full rounded-xl bg-[#F7F4EF]" />
+          : <img key={url} src={url} alt={`Post attachment ${index + 1}`} className="max-h-[480px] w-full rounded-xl object-contain bg-[#F7F4EF]" />)}
+      </div>}
       <div className="mt-5 flex flex-wrap gap-4 text-xs text-[#817B72]">
         <span>{likes} {likes === 1 ? "like" : "likes"}</span>
         <span>{comments.length || post.commentCount} comments</span>

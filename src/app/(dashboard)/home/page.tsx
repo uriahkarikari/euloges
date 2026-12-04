@@ -117,6 +117,13 @@ export default function DashboardPage() {
   }
 
   useEffect(() => {
+    const requestedChannel = new URLSearchParams(window.location.search).get("channel")?.toLowerCase();
+    if (requestedChannel === "legacy" || requestedChannel === "lifestyle" || requestedChannel === "euloges") {
+      setActiveChannel(requestedChannel === "legacy" ? "Legacy" : requestedChannel === "lifestyle" ? "Lifestyle" : "Euloges");
+    }
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     async function initialLoad() {
       try {
@@ -213,6 +220,12 @@ const showEulogesFeed = activeChannel === "Euloges";
           {!loading && !forYouSocialLoading && combinedForYou.map((entry) => entry.kind === "social"
             ? <SocialPostCard key={`social-${entry.id}`} post={entry.post} onChanged={() => { void refreshForYouSocial(); if (entry.post.channel === "legacy" || entry.post.channel === "lifestyle") void refreshSocialFeed(entry.post.channel); }} />
             : <PostCard key={`euloges-${entry.id}`} memorialId={entry.item.memorialId} memorialName={entry.item.memorialName} contributorName={entry.item.contributorName} content={entry.item.content} type={entry.item.type} createdAt={entry.item.createdAt} candles={entry.item.candles} contributions={entry.item.contributions} />)}
+        </section>
+      )}
+
+      {activeChannel === "For You" && (
+        <section className="space-y-4">
+          <SocialPostComposer channel="lifestyle" allowChannelChange onPosted={() => { void refreshForYouSocial(); void refreshSocialFeed("lifestyle"); void refreshSocialFeed("legacy"); }} />
         </section>
       )}
 

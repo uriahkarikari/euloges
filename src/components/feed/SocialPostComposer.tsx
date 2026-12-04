@@ -1,17 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  createSocialPost,
-  uploadSocialMedia,
-  type SocialChannel,
-} from "@/lib/socialFeedRepository";
+import { createSocialPost, uploadSocialMedia, type SocialChannel } from "@/lib/socialFeedRepository";
 
 type Props = {
   channel: SocialChannel;
   onPosted: () => void;
   allowChannelChange?: boolean;
 };
+
+type Attachment = { file: File; previewUrl: string };
 
 export default function SocialPostComposer({ channel, onPosted, allowChannelChange = false }: Props) {
   const [destination, setDestination] = useState<SocialChannel>(channel);
@@ -20,33 +18,49 @@ export default function SocialPostComposer({ channel, onPosted, allowChannelChan
   const [tagInput, setTagInput] = useState("");
   const [location, setLocation] = useState("");
   const [lifeMoment, setLifeMoment] = useState(false);
-  const [files, setFiles] = useState<File[]>([]);
-  const [previews, setPreviews] = useState<string[]>([]);
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
+  const objectUrls = useRef<string[]>([]);
 
-  useEffect(() => {
-    const urls = files.map((file) => URL.createObjectURL(file));
-    setPreviews(urls);
-    return () => urls.forEach((url) => URL.revokeObjectURL(url));
-  }, [files]);
+  useEffect(() => () => objectUrls.current.forEach((url) => URL.revokeObjectURL(url)), []);
 
   const taggedUsernames = tagInput
     .split(/[\s,]+/)
     .map((name) => name.trim().replace(/^@/, "").toLowerCase())
     .filter((name) => /^[a-z0-9_]{3,30}$/.test(name));
 
+  function chooseFiles(fileList: FileList | null) {
+    const files = Array.from(fileList ?? []);
+    const next = files.map((file) => {
+      const previewUrl = URL.createObjectURL(file);
+      objectUrls.current.push(previewUrl);
+      return { file, previewUrl };
+    });
+    setAttachments(next);
+  }
+
+  function removeAttachment(index: number) {
+    const target = attachments[index];
+    if (target) {
+      URL.revokeObjectURL(target.previewUrl);
+      objectUrls.current = objectUrls.current.filter((url) => url !== target.previewUrl);
+    }
+    setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index));
+  }
+
   async function submit() {
     setError("");
     setNotice("");
-    if (!content.trim() && files.length === 0) {
+    if (!content.trim() && attachments.length === 0) {
       setError("Write something or attach a photo or video.");
       return;
     }
     setPosting(true);
     try {
+      const files = attachments.map((attachment) => attachment.file);
       const mediaUrls = files.length ? await Promise.all(files.map(uploadSocialMedia)) : [];
       await createSocialPost({
         channel: destination,
@@ -60,8 +74,10 @@ export default function SocialPostComposer({ channel, onPosted, allowChannelChan
         taggedUsernames,
         postKind: lifeMoment ? "life_moment" : "post",
       });
+      attachments.forEach((attachment) => URL.revokeObjectURL(attachment.previewUrl));
+      objectUrls.current = objectUrls.current.filter((url) => !attachments.some((attachment) => attachment.previewUrl === url));
       setContent("");
-      setFiles([]);
+      setAttachments([]);
       setTagInput("");
       setLocation("");
       setLifeMoment(false);
@@ -102,13 +118,13 @@ export default function SocialPostComposer({ channel, onPosted, allowChannelChan
       />
       <div className="mt-1 flex justify-end text-[11px] text-[#A39D94]">{content.length}/5000</div>
 
-      {previews.length > 0 && (
+      {attachments.length > 0 && (
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          {previews.map((url, index) => <div key={url} className="relative overflow-hidden rounded-xl border border-[#EEE9E1] bg-[#F7F4EF]">
-            {files[index]?.type.startsWith("video/")
-              ? <video src={url} controls className="h-48 w-full object-contain" />
-              : <img src={url} alt={`Selected upload ${index + 1}`} className="h-48 w-full object-contain" />}
-            <button type="button" onClick={() => setFiles((current) => current.filter((_, itemIndex) => itemIndex !== index))} className="absolute right-2 top-2 rounded-full bg-black/70 px-3 py-1.5 text-xs text-white hover:bg-black">Remove</button>
+          {attachments.map((attachment, index) => <div key={attachment.previewUrl} className="relative overflow-hidden rounded-xl border border-[#EEE9E1] bg-[#F7F4EF]">
+            {attachment.file.type.startsWith("video/")
+              ? <video src={attachment.previewUrl} controls className="h-48 w-full object-contain" />
+              : <img src={attachment.previewUrl} alt={`Selected upload ${index + 1}`} className="h-48 w-full object-contain" />}
+            <button type="button" onClick={() => removeAttachment(index)} className="absolute right-2 top-2 rounded-full bg-black/70 px-3 py-1.5 text-xs text-white hover:bg-black">Remove</button>
           </div>)}
         </div>
       )}
@@ -127,14 +143,7 @@ export default function SocialPostComposer({ channel, onPosted, allowChannelChan
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#EEE9E1] pt-3">
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
-            multiple
-            className="sr-only"
-            onChange={(event) => setFiles(Array.from(event.target.files ?? []))}
-          />
+          <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" multiple className="sr-only" onChange={(event) => chooseFiles(event.target.files)} />
           <button type="button" onClick={() => fileInput.current?.click()} className="rounded-full border border-[#E5DED3] px-3 py-2 text-xs font-medium text-[#625D55] transition hover:bg-[#F7F4EF]">＋ Photo / video</button>
           <label className="flex items-center gap-2 rounded-full border border-[#E5DED3] px-3 py-2 text-xs text-[#625D55]">
             <input type="checkbox" checked={lifeMoment} onChange={(event) => setLifeMoment(event.target.checked)} className="accent-[#A17D32]" />
@@ -147,7 +156,7 @@ export default function SocialPostComposer({ channel, onPosted, allowChannelChan
             <option value="private">Only me</option>
             <option value="public">Public</option>
           </select>
-          <button type="button" onClick={() => void submit()} disabled={posting || (!content.trim() && files.length === 0)} className="rounded-full bg-[#302F2B] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="button" onClick={() => void submit()} disabled={posting || (!content.trim() && attachments.length === 0)} className="rounded-full bg-[#302F2B] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-50">
             {posting ? "Publishing…" : lifeMoment ? "Preserve moment" : "Post"}
           </button>
         </div>

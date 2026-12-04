@@ -41,6 +41,9 @@ export default function DashboardPage() {
   const [socialLoading, setSocialLoading] = useState(false);
   const [error, setError] = useState("");
   const [socialError, setSocialError] = useState("");
+  const [forYouSocialFeed, setForYouSocialFeed] = useState<SocialPost[]>([]);
+  const [forYouSocialLoading, setForYouSocialLoading] = useState(true);
+  const [forYouSocialError, setForYouSocialError] = useState("");
 
   const refreshFeed = useCallback(async () => {
     try {
@@ -62,6 +65,20 @@ export default function DashboardPage() {
       setSocialError(loadError instanceof Error ? loadError.message : "Unable to load this feed.");
     } finally {
       setSocialLoading(false);
+    }
+  }, []);
+
+  const refreshForYouSocial = useCallback(async () => {
+    setForYouSocialLoading(true);
+    setForYouSocialError("");
+    try {
+      const [legacy, lifestyle] = await Promise.all([loadSocialFeed("legacy"), loadSocialFeed("lifestyle")]);
+      setForYouSocialFeed([...legacy, ...lifestyle].filter((post) => post.visibility === "public"));
+    } catch (loadError) {
+      console.error("Unable to load For You social activity:", loadError);
+      setForYouSocialError(loadError instanceof Error ? loadError.message : "Unable to load social activity.");
+    } finally {
+      setForYouSocialLoading(false);
     }
   }, []);
 
@@ -141,9 +158,24 @@ export default function DashboardPage() {
         )}
       </section>
 
+      {activeChannel === "For You" && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-sm font-semibold text-[#514C45]">Your Lifebree feed</h2>
+            <span className="text-xs text-[#918A80]">Across Legacy, Lifestyle and Euloges</span>
+          </div>
+          {(loading || forYouSocialLoading) && <div className="rounded-2xl border border-[#E9E2D8] bg-white p-6 text-sm text-[#918A80]">Loading your feed…</div>}
+          {(error || forYouSocialError) && <div role="alert" className="rounded-2xl border border-red-100 bg-white p-5 text-sm text-red-600">{error || forYouSocialError}</div>}
+          {!loading && !forYouSocialLoading && !error && !forYouSocialError && combinedForYou.length === 0 && <div className="rounded-2xl border border-[#E9E2D8] bg-white p-6 text-center"><p className="text-sm font-medium text-[#514C45]">Your feed is ready.</p><p className="mt-1 text-xs text-[#918A80]">Stories shared across Lifebree will appear here.</p></div>}
+          {!loading && !forYouSocialLoading && combinedForYou.map((entry) => entry.kind === "social"
+            ? <SocialPostCard key={`social-${entry.id}`} post={entry.post} onChanged={() => { void refreshForYouSocial(); if (entry.post.channel === "legacy" || entry.post.channel === "lifestyle") void refreshSocialFeed(entry.post.channel); }} />
+            : <PostCard key={`euloges-${entry.id}`} memorialId={entry.item.memorialId} memorialName={entry.item.memorialName} contributorName={entry.item.contributorName} content={entry.item.content} type={entry.item.type} createdAt={entry.item.createdAt} candles={entry.item.candles} contributions={entry.item.contributions} />)}
+        </section>
+      )}
+
       {(activeChannel === "Legacy" || activeChannel === "Lifestyle") && (
         <section className="space-y-4">
-          <SocialPostComposer channel={activeChannel.toLowerCase() as SocialChannel} onPosted={() => void refreshSocialFeed(activeChannel.toLowerCase() as SocialChannel)} />
+          <SocialPostComposer channel={activeChannel.toLowerCase() as SocialChannel} onPosted={() => { void refreshSocialFeed(activeChannel.toLowerCase() as SocialChannel); void refreshForYouSocial(); }} />
           {socialLoading && <div className="rounded-2xl border border-[#E9E2D8] bg-white p-6 text-sm text-[#918A80]">Loading {activeChannel.toLowerCase()} stories…</div>}
           {socialError && <div role="alert" className="rounded-2xl border border-red-100 bg-white p-5 text-sm text-red-600">{socialError}</div>}
           {!socialLoading && !socialError && socialFeed.length === 0 && <div className="rounded-2xl border border-[#E9E2D8] bg-white p-6 text-center"><p className="text-sm font-medium text-[#514C45]">Your {activeChannel.toLowerCase()} feed is ready.</p><p className="mt-1 text-xs text-[#918A80]">Be the first to share a story.</p></div>}
@@ -153,7 +185,7 @@ export default function DashboardPage() {
 
       {showEulogesFeed && (
         <section className="space-y-4">
-          {activeChannel === "For You" && <div className="flex items-center justify-between px-1"><h2 className="text-sm font-semibold text-[#514C45]">From Euloges</h2><button type="button" onClick={() => selectChannel("Euloges")} className="text-xs font-medium text-[#9A762F] hover:underline">Open Euloges</button></div>}
+
           {activeChannel === "Euloges" && <FeedComposer onMemoryPosted={refreshFeed} />}
           {loading && <div className="rounded-2xl border border-gray-100 bg-white p-6 text-sm text-gray-400">Loading remembrance activity...</div>}
           {error && <div role="alert" className="rounded-2xl border border-red-100 bg-white p-6 text-sm text-red-600">{error}</div>}

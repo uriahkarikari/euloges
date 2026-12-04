@@ -25,7 +25,6 @@ export default function Sidebar() {
         <p className="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#A17D32]">My Life</p>
         <Link href="/home?channel=lifestyle" className={navClass}><span>◉</span> Lifestyle</Link>
         <Link href="/home?channel=legacy" className={navClass}><span>▤</span> Legacy</Link>
-        <Link href="/home#life-chapters" className={navClass}><span>✧</span> Life Chapters</Link>
 
         <details className="group rounded-xl" open>
           <summary className={navClass + " cursor-pointer list-none"}>
@@ -41,8 +40,8 @@ export default function Sidebar() {
         </details>
 
         <p className="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#A17D32]">Your Circle</p>
-        <Link href="/home" className={navClass}><span>♧</span> Connections</Link>
-        <Link href="/home" className={navClass}><span>☆</span> Saved</Link>
+        <div className={navClass + " cursor-default opacity-60"}><span>♧</span><span className="flex-1">Connections</span><span className="text-[9px] uppercase tracking-wide">Soon</span></div>
+        <div className={navClass + " cursor-default opacity-60"}><span>☆</span><span className="flex-1">Saved</span><span className="text-[9px] uppercase tracking-wide">Soon</span></div>
         <Link href="/analytics" className={navClass}><span>▥</span> Insights</Link>
         <Link href="/settings" className={navClass}><span>⚙</span> Settings</Link>
       </nav>

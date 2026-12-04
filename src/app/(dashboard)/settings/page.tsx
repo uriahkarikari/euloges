@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import ProfileAvatarSettings from "@/components/profile/ProfileAvatarSettings";
+import ProfileDetailsSettings from "@/components/profile/ProfileDetailsSettings";
 
 import {
   loadProfilePreferences,
@@ -89,6 +90,7 @@ export default function SettingsPage() {
           </p>
         </div>
 
+        <ProfileDetailsSettings />
         <ProfileAvatarSettings />
 
         <section className="space-y-6 rounded-2xl border border-black/10 bg-white p-5 sm:p-6">

@@ -3,6 +3,7 @@
 
 alter table public.lifebree_posts
   add column if not exists media_urls text[] not null default '{}',
+  add column if not exists media_types text[] not null default '{}',
   add column if not exists media_type text
     check (media_type in ('image', 'video')),
   add column if not exists location text

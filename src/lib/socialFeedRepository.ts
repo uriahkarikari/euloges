@@ -12,6 +12,7 @@ export type SocialPost = {
   mediaUrl: string | null;
   mediaUrls: string[];
   mediaType: "image" | "video" | null;
+  mediaTypes: Array<"image" | "video">;
   location: string | null;
   taggedUsernames: string[];
   postKind: "post" | "life_moment";
@@ -58,6 +59,7 @@ export async function createSocialPost(input: {
   mediaUrl?: string | null;
   mediaUrls?: string[];
   mediaType?: "image" | "video" | null;
+  mediaTypes?: Array<"image" | "video">;
   location?: string | null;
   taggedUsernames?: string[];
   postKind?: "post" | "life_moment";
@@ -76,6 +78,7 @@ export async function createSocialPost(input: {
     media_url: input.mediaUrl ?? input.mediaUrls?.[0] ?? null,
     media_urls: input.mediaUrls ?? (input.mediaUrl ? [input.mediaUrl] : []),
     media_type: input.mediaType ?? null,
+    media_types: input.mediaTypes ?? (input.mediaType ? [input.mediaType] : []),
     location: input.location?.trim() || null,
     tagged_usernames: input.taggedUsernames ?? [],
     post_kind: input.postKind ?? "post",
@@ -148,7 +151,7 @@ export async function loadSocialFeed(channel: SocialChannel): Promise<SocialPost
   const { data: { user } } = await supabase.auth.getUser();
   const { data, error } = await supabase
     .from("lifebree_posts")
-    .select("id,author_id,author_name,channel,content,media_url,media_urls,media_type,location,tagged_usernames,post_kind,visibility,created_at")
+    .select("id,author_id,author_name,channel,content,media_url,media_urls,media_type,media_types,location,tagged_usernames,post_kind,visibility,created_at")
     .eq("channel", channel)
     .order("created_at", { ascending: false })
     .limit(30);
@@ -192,6 +195,7 @@ export async function loadSocialFeed(channel: SocialChannel): Promise<SocialPost
       mediaUrl: mediaResults[0]?.data?.signedUrl ?? null,
       mediaUrls: mediaResults.map((result) => result.data?.signedUrl).filter((url): url is string => !!url),
       mediaType: (row.media_type ?? null) as "image" | "video" | null,
+      mediaTypes: (row.media_types ?? []) as Array<"image" | "video">,
       location: row.location ?? null,
       taggedUsernames: row.tagged_usernames ?? [],
       postKind: (row.post_kind ?? "post") as "post" | "life_moment",

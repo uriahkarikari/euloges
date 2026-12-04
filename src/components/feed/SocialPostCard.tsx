@@ -96,8 +96,13 @@ export default function SocialPostCard({ post, onChanged }: { post: SocialPost; 
         </div>
         <span className="shrink-0 rounded-full bg-[#F7F4EF] px-3 py-1 text-[10px] text-[#817B72]">{post.channel}</span>
       </header>
-      <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-[#514C45]">{post.content}</p>
-      {post.mediaUrl && <img src={post.mediaUrl} alt="" className="mt-4 max-h-[480px] w-full rounded-xl object-contain bg-[#F7F4EF]" />}
+      {post.postKind === "life_moment" && <p className="mt-4 inline-flex rounded-full bg-[#F7F1E3] px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#8C6B2C]">Life Moment</p>}
+      <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[#514C45]">{post.content}</p>
+      {post.location && <p className="mt-2 text-xs text-[#918A80]">⌖ {post.location}</p>}
+      {post.taggedUsernames.length > 0 && <p className="mt-2 text-xs text-[#918A80]">With {post.taggedUsernames.map((name) => `@${name}`).join(", ")}</p>}
+      {post.mediaUrl && (post.mediaType === "video"
+        ? <video src={post.mediaUrl} controls playsInline className="mt-4 max-h-[480px] w-full rounded-xl bg-[#F7F4EF]" />
+        : <img src={post.mediaUrl} alt="" className="mt-4 max-h-[480px] w-full rounded-xl object-contain bg-[#F7F4EF]" />)}
       <div className="mt-5 flex flex-wrap gap-4 text-xs text-[#817B72]">
         <span>{likes} {likes === 1 ? "like" : "likes"}</span>
         <span>{comments.length || post.commentCount} comments</span>

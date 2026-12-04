@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import ProfileAvatarSettings from "@/components/profile/ProfileAvatarSettings";
 
 import {
   loadProfilePreferences,
@@ -87,6 +88,8 @@ export default function SettingsPage() {
             Choose who can see your profile and contact you.
           </p>
         </div>
+
+        <ProfileAvatarSettings />
 
         <section className="space-y-6 rounded-2xl border border-black/10 bg-white p-5 sm:p-6">
           <div>

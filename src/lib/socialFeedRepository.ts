@@ -5,6 +5,7 @@ export type SocialPost = {
   id: string;
   authorId: string;
   authorName: string;
+  authorAvatarUrl: string | null;
   channel: SocialChannel;
   content: string;
   mediaUrl: string | null;
@@ -35,7 +36,19 @@ export async function loadSocialFeed(channel: SocialChannel): Promise<SocialPost
     .limit(30);
   if (error) throw error;
 
-  return Promise.all((data ?? []).map(async (row) => {
+  const rows = data ?? [];
+  const authorIds = [...new Set(rows.map((row) => row.author_id))];
+  const { data: authorProfiles, error: profilesError } = authorIds.length
+    ? await supabase.rpc("get_social_author_profiles", { p_author_ids: authorIds })
+    : { data: [], error: null };
+  if (profilesError) throw profilesError;
+  type AuthorProfile = { id: string; display_name: string | null; username: string | null; avatar_url: string | null };
+  const profiles = (authorProfiles ?? []) as unknown as AuthorProfile[];
+  const avatarByAuthor = new Map<string, string | null>(
+    profiles.map((profile): [string, string | null] => [profile.id, profile.avatar_url]),
+  );
+
+  return Promise.all(rows.map(async (row) => {
     const [likes, comments, reposts, myLike, myRepost] = await Promise.all([
       supabase.from("lifebree_post_likes").select("id", { count: "exact", head: true }).eq("post_id", row.id),
       supabase.from("lifebree_post_comments").select("id", { count: "exact", head: true }).eq("post_id", row.id),
@@ -48,6 +61,7 @@ export async function loadSocialFeed(channel: SocialChannel): Promise<SocialPost
       id: row.id,
       authorId: row.author_id,
       authorName: row.author_name,
+      authorAvatarUrl: avatarByAuthor.get(row.author_id) ?? null,
       channel: row.channel as SocialChannel,
       content: row.content,
       mediaUrl: row.media_url,

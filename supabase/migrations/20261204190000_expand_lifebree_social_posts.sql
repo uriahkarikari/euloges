@@ -2,6 +2,7 @@
 -- Apply to a development database first. This migration is intentionally not applied here.
 
 alter table public.lifebree_posts
+  add column if not exists media_urls text[] not null default '{}',
   add column if not exists media_type text
     check (media_type in ('image', 'video')),
   add column if not exists location text
@@ -43,7 +44,7 @@ using (
   and exists (
     select 1
     from public.lifebree_posts p
-    where p.media_url = storage.objects.name
+    where (p.media_url = storage.objects.name or p.media_urls @> array[storage.objects.name])
       and (p.visibility = 'public' or p.author_id = (select auth.uid()))
   )
 );

@@ -101,7 +101,7 @@ export default function SocialPostCard({ post, onChanged }: { post: SocialPost; 
       {post.location && <p className="mt-2 text-xs text-[#918A80]">⌖ {post.location}</p>}
       {post.taggedUsernames.length > 0 && <p className="mt-2 text-xs text-[#918A80]">With {post.taggedUsernames.map((name) => `@${name}`).join(", ")}</p>}
       {post.mediaUrls.length > 0 && <div className={`mt-4 grid gap-2 ${post.mediaUrls.length > 1 ? "sm:grid-cols-2" : "grid-cols-1"}`}>
-        {post.mediaUrls.map((url, index) => post.mediaType === "video"
+        {post.mediaUrls.map((url, index) => (post.mediaTypes[index] ?? post.mediaType) === "video"
           ? <video key={url} src={url} controls playsInline className="max-h-[480px] w-full rounded-xl bg-[#F7F4EF]" />
           : <img key={url} src={url} alt={`Post attachment ${index + 1}`} className="max-h-[480px] w-full rounded-xl object-contain bg-[#F7F4EF]" />)}
       </div>}

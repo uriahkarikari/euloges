@@ -120,8 +120,11 @@ export default function DashboardPage() {
     const requestedChannel = new URLSearchParams(window.location.search).get("channel")?.toLowerCase();
     if (requestedChannel === "legacy" || requestedChannel === "lifestyle" || requestedChannel === "euloges") {
       setActiveChannel(requestedChannel === "legacy" ? "Legacy" : requestedChannel === "lifestyle" ? "Lifestyle" : "Euloges");
+      if (requestedChannel === "legacy" || requestedChannel === "lifestyle") {
+        void refreshSocialFeed(requestedChannel);
+      }
     }
-  }, []);
+  }, [refreshSocialFeed]);
 
   useEffect(() => {
     let cancelled = false;

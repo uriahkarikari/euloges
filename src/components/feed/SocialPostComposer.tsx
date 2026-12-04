@@ -55,6 +55,7 @@ export default function SocialPostComposer({ channel, onPosted, allowChannelChan
         mediaUrl: mediaUrls[0] ?? null,
         mediaUrls,
         mediaType: files[0] ? (files[0].type.startsWith("video/") ? "video" : "image") : null,
+        mediaTypes: files.map((file) => file.type.startsWith("video/") ? "video" : "image"),
         location,
         taggedUsernames,
         postKind: lifeMoment ? "life_moment" : "post",

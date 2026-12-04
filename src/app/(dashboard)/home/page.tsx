@@ -33,6 +33,7 @@ const channelDetails: Record<Exclude<Channel, "For You">, { eyebrow: string; tit
   },
 };
 
+
 export default function DashboardPage() {
   const [activeChannel, setActiveChannel] = useState<Channel>("For You");
   const [feed, setFeed] = useState<HomeFeedItem[]>([]);
@@ -45,42 +46,68 @@ export default function DashboardPage() {
   const [forYouSocialLoading, setForYouSocialLoading] = useState(true);
   const [forYouSocialError, setForYouSocialError] = useState("");
 
-  const refreshFeed = useCallback(async () => {
-    try {
-      setError("");
-      setFeed(await loadHomeFeed());
-    } catch (loadError) {
-      console.error("Unable to load Euloges feed:", loadError);
-      setError("Unable to load remembrance activity right now.");
-    }
-  }, []);
+   const refreshFeed = useCallback(async () => {
+     try {
+       setError("");
+       setFeed(await loadHomeFeed());
+     } catch (loadError) {
+       console.error("Unable to load Euloges feed:", loadError);
+       setError("Unable to load remembrance activity right now.");
+     }
+   }, []);
 
-  const refreshSocialFeed = useCallback(async (channel: SocialChannel) => {
-    setSocialLoading(true);
-    setSocialError("");
-    try {
-      setSocialFeed(await loadSocialFeed(channel));
-    } catch (loadError) {
-      console.error("Unable to load Lifebree social feed:", loadError);
-      setSocialError(loadError instanceof Error ? loadError.message : "Unable to load this feed.");
-    } finally {
-      setSocialLoading(false);
-    }
-  }, []);
+   const refreshSocialFeed = useCallback(async (channel: SocialChannel) => {
+     setSocialLoading(true);
+     setSocialError("");
 
-  const refreshForYouSocial = useCallback(async () => {
-    setForYouSocialLoading(true);
-    setForYouSocialError("");
-    try {
-      const [legacy, lifestyle] = await Promise.all([loadSocialFeed("legacy"), loadSocialFeed("lifestyle")]);
-      setForYouSocialFeed([...legacy, ...lifestyle].filter((post) => post.visibility === "public"));
-    } catch (loadError) {
-      console.error("Unable to load For You social activity:", loadError);
-      setForYouSocialError(loadError instanceof Error ? loadError.message : "Unable to load social activity.");
-    } finally {
-      setForYouSocialLoading(false);
-    }
-  }, []);
+     try {
+       setSocialFeed(await loadSocialFeed(channel));
+     } catch (loadError) {
+       console.error("Unable to load Lifebree social feed:", loadError);
+       setSocialError(
+         loadError instanceof Error
+           ? loadError.message
+           : "Unable to load this feed.",
+       );
+     } finally {
+       setSocialLoading(false);
+     }
+   }, []);
+
+   const refreshForYouSocial = useCallback(async () => {
+     setForYouSocialLoading(true);
+     setForYouSocialError("");
+
+     try {
+       const [legacy, lifestyle] = await Promise.all([
+         loadSocialFeed("legacy"),
+         loadSocialFeed("lifestyle"),
+       ]);
+
+       setForYouSocialFeed(
+         [...legacy, ...lifestyle].filter(
+           (post) => post.visibility === "public",
+         ),
+       );
+     } catch (loadError) {
+       console.error("Unable to load For You social activity:", loadError);
+       setForYouSocialError(
+         loadError instanceof Error
+           ? loadError.message
+           : "Unable to load social activity.",
+       );
+     } finally {
+       setForYouSocialLoading(false);
+     }
+   }, []);
+
+   useEffect(() => {
+     const timer = window.setTimeout(() => {
+       void refreshForYouSocial();
+     }, 0);
+
+     return () => window.clearTimeout(timer);
+   }, [refreshForYouSocial]);
 
   function selectChannel(channel: Channel) {
     setActiveChannel(channel);
@@ -106,8 +133,24 @@ export default function DashboardPage() {
     return () => { cancelled = true; };
   }, []);
 
-  const showEulogesFeed = activeChannel === "Euloges" || activeChannel === "For You";
+  const combinedForYou = [
+    ...forYouSocialFeed.map((post) => ({
+      kind: "social" as const,
+      id: post.id,
+      createdAt: post.createdAt,
+      post,
+    })),
+    ...feed.map((item) => ({
+      kind: "euloges" as const,
+      id: item.id,
+      createdAt: item.createdAt,
+      item,
+    })),
+  ].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
 
+const showEulogesFeed = activeChannel === "Euloges";
   return (
     <div className="min-h-screen space-y-4">
       <section className="overflow-hidden rounded-2xl border border-[#E9E2D8] bg-white shadow-sm">
@@ -196,3 +239,4 @@ export default function DashboardPage() {
     </div>
   );
 }
+

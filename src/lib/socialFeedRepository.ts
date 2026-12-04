@@ -10,6 +10,7 @@ export type SocialPost = {
   channel: SocialChannel;
   content: string;
   mediaUrl: string | null;
+  mediaUrls: string[];
   mediaType: "image" | "video" | null;
   location: string | null;
   taggedUsernames: string[];
@@ -55,6 +56,7 @@ export async function createSocialPost(input: {
   content: string;
   visibility: "public" | "private";
   mediaUrl?: string | null;
+  mediaUrls?: string[];
   mediaType?: "image" | "video" | null;
   location?: string | null;
   taggedUsernames?: string[];
@@ -71,7 +73,8 @@ export async function createSocialPost(input: {
     channel: input.channel,
     content: input.content.trim(),
     visibility: input.visibility,
-    media_url: input.mediaUrl ?? null,
+    media_url: input.mediaUrl ?? input.mediaUrls?.[0] ?? null,
+    media_urls: input.mediaUrls ?? (input.mediaUrl ? [input.mediaUrl] : []),
     media_type: input.mediaType ?? null,
     location: input.location?.trim() || null,
     tagged_usernames: input.taggedUsernames ?? [],
@@ -145,7 +148,7 @@ export async function loadSocialFeed(channel: SocialChannel): Promise<SocialPost
   const { data: { user } } = await supabase.auth.getUser();
   const { data, error } = await supabase
     .from("lifebree_posts")
-    .select("id,author_id,author_name,channel,content,media_url,media_type,location,tagged_usernames,post_kind,visibility,created_at")
+    .select("id,author_id,author_name,channel,content,media_url,media_urls,media_type,location,tagged_usernames,post_kind,visibility,created_at")
     .eq("channel", channel)
     .order("created_at", { ascending: false })
     .limit(30);
@@ -170,11 +173,11 @@ export async function loadSocialFeed(channel: SocialChannel): Promise<SocialPost
       supabase.from("lifebree_post_reposts").select("id", { count: "exact", head: true }).eq("post_id", row.id),
       user ? supabase.from("lifebree_post_likes").select("id").eq("post_id", row.id).eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
       user ? supabase.from("lifebree_post_reposts").select("id").eq("post_id", row.id).eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
-      row.media_url && !row.media_url.startsWith("http")
-        ? supabase.storage.from("lifebree-post-media").createSignedUrl(row.media_url, 3600)
-        : Promise.resolve({ data: row.media_url ? { signedUrl: row.media_url } : null, error: null }),
+      Promise.all(mediaPaths.map((path) => path.startsWith("http")
+        ? Promise.resolve({ data: { signedUrl: path }, error: null })
+        : supabase.storage.from("lifebree-post-media").createSignedUrl(path, 3600))),
     ]);
-    for (const result of [likes, comments, reposts, myLike, myRepost, media]) {
+    for (const result of [likes, comments, reposts, myLike, myRepost, ...mediaResults]) {
       if (result.error) throw result.error;
     }
 
@@ -186,7 +189,8 @@ export async function loadSocialFeed(channel: SocialChannel): Promise<SocialPost
       authorAvatarUrl: authorProfile?.avatar_url ?? null,
       channel: row.channel as SocialChannel,
       content: row.content,
-      mediaUrl: media.data?.signedUrl ?? null,
+      mediaUrl: mediaResults[0]?.data?.signedUrl ?? null,
+      mediaUrls: mediaResults.map((result) => result.data?.signedUrl).filter((url): url is string => !!url),
       mediaType: (row.media_type ?? null) as "image" | "video" | null,
       location: row.location ?? null,
       taggedUsernames: row.tagged_usernames ?? [],

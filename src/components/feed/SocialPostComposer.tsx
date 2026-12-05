@@ -17,6 +17,8 @@ export default function SocialPostComposer({ channel, onPosted, allowChannelChan
   const [visibility, setVisibility] = useState<"public" | "private">(channel === "legacy" ? "private" : "public");
   const [tagInput, setTagInput] = useState("");
   const [location, setLocation] = useState("");
+  const [showTagInput, setShowTagInput] = useState(false);
+  const [showLocationInput, setShowLocationInput] = useState(false);
   const [lifeMoment, setLifeMoment] = useState(false);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [posting, setPosting] = useState(false);
@@ -129,27 +131,38 @@ export default function SocialPostComposer({ channel, onPosted, allowChannelChan
         </div>
       )}
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <label className="text-xs text-[#817B72]">
+      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#EEE9E1] pt-3">
+        <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" multiple className="sr-only" onChange={(event) => chooseFiles(event.target.files)} />
+        <button type="button" onClick={() => setShowTagInput((open) => !open)} aria-label="Tag people" aria-pressed={showTagInput} title="Tag people" className={`flex h-9 w-9 items-center justify-center rounded-full border transition hover:bg-[#F7F4EF] ${showTagInput || tagInput ? "border-[#B99A5A] bg-[#F7F4EF] text-[#8B6B2C]" : "border-[#E5DED3] text-[#625D55]"}`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.5-3 2.5-4.7 5.5-4.7 1.5 0 2.7.4 3.7 1.2M18 8v6m-3-3h6"/></svg>
+        </button>
+        <button type="button" onClick={() => setShowLocationInput((open) => !open)} aria-label="Add location" aria-pressed={showLocationInput} title="Add location" className={`flex h-9 w-9 items-center justify-center rounded-full border transition hover:bg-[#F7F4EF] ${showLocationInput || location ? "border-[#B99A5A] bg-[#F7F4EF] text-[#8B6B2C]" : "border-[#E5DED3] text-[#625D55]"}`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/></svg>
+        </button>
+        <button type="button" onClick={() => fileInput.current?.click()} aria-label="Add photo or video" title="Add photo or video" className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E5DED3] text-[#625D55] transition hover:bg-[#F7F4EF]">
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>
+        </button>
+        <button type="button" onClick={() => setLifeMoment((active) => !active)} aria-label="Mark as Life Moment" aria-pressed={lifeMoment} title="Life Moment" className={`flex h-9 w-9 items-center justify-center rounded-full border transition hover:bg-[#F7F4EF] ${lifeMoment ? "border-[#B99A5A] bg-[#F7F4EF] text-[#8B6B2C]" : "border-[#E5DED3] text-[#625D55]"}`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m12 2 1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/></svg>
+        </button>
+        {attachments.length > 0 && <span className="text-[11px] text-[#817B72]">{attachments.length} attached</span>}
+        {lifeMoment && <span className="rounded-full bg-[#F7F4EF] px-2.5 py-1 text-[11px] font-medium text-[#8B6B2C]">Life Moment</span>}
+      </div>
+
+      {(showTagInput || showLocationInput) && <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        {showTagInput && <label className="text-xs text-[#817B72]">
           Tag people
           <input value={tagInput} onChange={(event) => setTagInput(event.target.value)} placeholder="@username, @anotherperson" className="mt-1 w-full rounded-lg border border-[#E5DED3] px-3 py-2 text-sm text-[#514C45] outline-none focus:border-[#B99A5A]" />
-        </label>
-        <label className="text-xs text-[#817B72]">
+        </label>}
+        {showLocationInput && <label className="text-xs text-[#817B72]">
           Add a location
           <input value={location} onChange={(event) => setLocation(event.target.value)} maxLength={160} placeholder="Where did this happen?" className="mt-1 w-full rounded-lg border border-[#E5DED3] px-3 py-2 text-sm text-[#514C45] outline-none focus:border-[#B99A5A]" />
-        </label>
-      </div>
+        </label>}
+      </div>}
       {taggedUsernames.length > 0 && <p className="mt-2 text-[11px] text-[#918A80]">Tagged: {taggedUsernames.map((name) => `@${name}`).join(", ")}</p>}
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#EEE9E1] pt-3">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" multiple className="sr-only" onChange={(event) => chooseFiles(event.target.files)} />
-          <button type="button" onClick={() => fileInput.current?.click()} className="rounded-full border border-[#E5DED3] px-3 py-2 text-xs font-medium text-[#625D55] transition hover:bg-[#F7F4EF]">＋ Photo / video</button>
-          <label className="flex items-center gap-2 rounded-full border border-[#E5DED3] px-3 py-2 text-xs text-[#625D55]">
-            <input type="checkbox" checked={lifeMoment} onChange={(event) => setLifeMoment(event.target.checked)} className="accent-[#A17D32]" />
-            Life Moment
-          </label>
-        </div>
         <div className="flex items-center gap-2">
           <label className="sr-only" htmlFor="lifebree-post-visibility">Post audience</label>
           <select id="lifebree-post-visibility" value={visibility} onChange={(event) => setVisibility(event.target.value as "public" | "private")} className="rounded-lg border border-[#E5DED3] bg-white px-2 py-2 text-xs text-[#514C45]">

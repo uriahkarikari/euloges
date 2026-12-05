@@ -51,8 +51,6 @@ export default function Sidebar() {
         <div className="mt-3 space-y-1">
           <Link href="/home?channel=lifestyle" className={navClass}><span>＋</span> Share a post</Link>
           <Link href="/home?channel=legacy" className={navClass}><span>✧</span> Add to Legacy</Link>
-          <Link href="/create-brochure" className={navClass}><span>▧</span> Create a brochure</Link>
-          <button type="button" onClick={createNewMemorial} className={navClass + " w-full text-left"}><span>♡</span> Create a memorial</button>
         </div>
       </div>
 

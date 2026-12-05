@@ -170,14 +170,14 @@ export async function loadSocialFeed(channel: SocialChannel): Promise<SocialPost
 
   return Promise.all(rows.map(async (row) => {
     const authorProfile = profileByAuthor.get(row.author_id);
-    const mediaPaths = row.media_urls?.length ? row.media_urls : row.media_url ? [row.media_url] : [];
+    const mediaPaths: string[] = row.media_urls?.length ? row.media_urls : row.media_url ? [row.media_url] : [];
     const [likes, comments, reposts, myLike, myRepost, mediaResults] = await Promise.all([
       supabase.from("lifebree_post_likes").select("id", { count: "exact", head: true }).eq("post_id", row.id),
       supabase.from("lifebree_post_comments").select("id", { count: "exact", head: true }).eq("post_id", row.id),
       supabase.from("lifebree_post_reposts").select("id", { count: "exact", head: true }).eq("post_id", row.id),
       user ? supabase.from("lifebree_post_likes").select("id").eq("post_id", row.id).eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
       user ? supabase.from("lifebree_post_reposts").select("id").eq("post_id", row.id).eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
-      Promise.all(mediaPaths.map((path) => path.startsWith("http")
+      Promise.all(mediaPaths.map((path: string) => path.startsWith("http")
         ? Promise.resolve({ data: { signedUrl: path }, error: null })
         : supabase.storage.from("lifebree-post-media").createSignedUrl(path, 3600))),
     ]);

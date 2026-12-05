@@ -162,7 +162,6 @@ export default function SocialPostComposer({ channel, onPosted, allowChannelChan
       {taggedUsernames.length > 0 && <p className="mt-2 text-[11px] text-[#918A80]">Tagged: {taggedUsernames.map((name) => `@${name}`).join(", ")}</p>}
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-2">
           <label className="sr-only" htmlFor="lifebree-post-visibility">Post audience</label>
           <select id="lifebree-post-visibility" value={visibility} onChange={(event) => setVisibility(event.target.value as "public" | "private")} className="rounded-lg border border-[#E5DED3] bg-white px-2 py-2 text-xs text-[#514C45]">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   addPostComment,
   loadPostComments,
@@ -87,8 +88,10 @@ export default function SocialPostCard({ post, onChanged }: { post: SocialPost; 
               : authorInitials(post.authorName)}
           </div>
           <div className="min-w-0">
-            <p className="truncate font-semibold text-[#302F2B]">{post.authorName}</p>
-            <p className="mt-1 text-xs text-[#918A80]">{post.channel === "legacy" ? "Legacy" : "Lifestyle"} · {timestamp}</p>
+            {post.authorUsername ? (
+              <Link href={`/profile/${post.authorUsername}`} className="truncate font-semibold text-[#302F2B] hover:underline">{post.authorName}</Link>
+            ) : <p className="truncate font-semibold text-[#302F2B]">{post.authorName}</p>}
+            <p className="mt-1 text-xs text-[#918A80]">{post.authorUsername ? `@${post.authorUsername} · ` : ""}{post.channel === "legacy" ? "Legacy" : "Lifestyle"} · {timestamp}</p>
           </div>
         </div>
         <span className="shrink-0 rounded-full bg-[#F7F4EF] px-3 py-1 text-[10px] text-[#817B72]">{post.channel}</span>
@@ -100,11 +103,19 @@ export default function SocialPostCard({ post, onChanged }: { post: SocialPost; 
         <span>{comments.length || post.commentCount} comments</span>
         <span>{reposts} reposts</span>
       </div>
-      <div className="mt-3 grid grid-cols-4 border-t border-[#EEE9E1] pt-3">
-        <button type="button" disabled={busy || post.visibility !== "public"} onClick={() => void handleLike()} className={`rounded-lg py-2 text-xs transition hover:bg-[#F7F4EF] ${liked ? "font-semibold text-[#A17D32]" : "text-[#625D55]"} disabled:opacity-40`}>{liked ? "♥ Liked" : "♡ Like"}</button>
-        <button type="button" onClick={() => void toggleComments()} className="rounded-lg py-2 text-xs text-[#625D55] transition hover:bg-[#F7F4EF]">Comment</button>
-        <button type="button" disabled={busy || post.visibility !== "public"} onClick={() => void handleRepost()} className={`rounded-lg py-2 text-xs transition hover:bg-[#F7F4EF] ${reposted ? "font-semibold text-[#A17D32]" : "text-[#625D55]"} disabled:opacity-40`}>{reposted ? "✓ Reposted" : "↻ Repost"}</button>
-        <button type="button" onClick={() => void sharePost(post.id, post.channel, post.content).catch((cause) => setError(cause instanceof Error ? cause.message : "Unable to share post."))} className="rounded-lg py-2 text-xs text-[#625D55] transition hover:bg-[#F7F4EF]">Share</button>
+      <div className="mt-4 grid grid-cols-4 border-t border-[#EEE9E1] pt-2">
+        <button type="button" aria-label={liked ? "Unlike post" : "Like post"} title={liked ? "Unlike" : "Like"} disabled={busy || post.visibility !== "public"} onClick={() => void handleLike()} className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-xs transition hover:bg-[#F7F4EF] ${liked ? "font-semibold text-[#A17D32]" : "text-[#817B72]"} disabled:opacity-40`}>
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M20.8 8.8c0 5.2-8.8 10-8.8 10s-8.8-4.8-8.8-10A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 8.8 2.3Z"/></svg><span>{likes}</span>
+        </button>
+        <button type="button" aria-label="Comment on post" title="Comment" onClick={() => void toggleComments()} className="flex items-center justify-center gap-2 rounded-lg py-2.5 text-xs text-[#817B72] transition hover:bg-[#F7F4EF]">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.8-3.1A7.5 7.5 0 1 1 20 11.5Z"/></svg><span>{post.commentCount}</span>
+        </button>
+        <button type="button" aria-label={reposted ? "Undo repost" : "Repost"} title={reposted ? "Undo repost" : "Repost"} disabled={busy || post.visibility !== "public"} onClick={() => void handleRepost()} className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-xs transition hover:bg-[#F7F4EF] ${reposted ? "font-semibold text-[#16845B]" : "text-[#817B72]"} disabled:opacity-40`}>
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="m17 3 4 4-4 4M3 7h18M7 21l-4-4 4-4m14 4H3"/></svg><span>{reposts}</span>
+        </button>
+        <button type="button" aria-label="Share post" title="Share" onClick={() => void sharePost(post.id, post.channel, post.content).catch((cause) => setError(cause instanceof Error ? cause.message : "Unable to share post."))} className="flex items-center justify-center rounded-lg py-2.5 text-[#817B72] transition hover:bg-[#F7F4EF]">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M12 16V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+        </button>
       </div>
       {commentsOpen && (
         <div className="mt-3 border-t border-[#EEE9E1] pt-4">

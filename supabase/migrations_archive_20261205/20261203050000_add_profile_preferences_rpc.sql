@@ -1,6 +1,6 @@
 -- Expose narrowly scoped profile-preference operations through public RPC.
--- The underlying profiles table remains in the non-exposed app schema.
 -- Each function is restricted to the authenticated caller's own profile.
+-- The preferences are stored in public.profiles.
 
 CREATE OR REPLACE FUNCTION public.get_my_profile_preferences()
 RETURNS TABLE (
@@ -17,14 +17,17 @@ AS $$
     p.profile_visibility,
     p.friend_request_policy,
     p.follow_policy
-  FROM app.profiles AS p
+  FROM public.profiles AS p
   WHERE p.id = (SELECT auth.uid());
 $$;
 
--- SECURITY DEFINER is intentional: app.profiles is in a private schema.
--- Keep the RPC callable only by signed-in users, and scope rows to auth.uid().
-REVOKE ALL ON FUNCTION public.get_my_profile_preferences() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.get_my_profile_preferences() TO authenticated;
+-- Keep the RPC callable only by signed-in users.
+REVOKE ALL ON FUNCTION public.get_my_profile_preferences()
+FROM PUBLIC, anon;
+
+GRANT EXECUTE ON FUNCTION public.get_my_profile_preferences()
+TO authenticated;
+
 
 CREATE OR REPLACE FUNCTION public.update_my_profile_preferences(
   p_profile_visibility text,
@@ -44,7 +47,7 @@ BEGIN
       USING ERRCODE = '28000';
   END IF;
 
-  UPDATE app.profiles
+  UPDATE public.profiles
   SET
     profile_visibility = p_profile_visibility,
     friend_request_policy = p_friend_request_policy,
@@ -59,5 +62,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.update_my_profile_preferences(text, text, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.update_my_profile_preferences(text, text, text) TO authenticated;
+REVOKE ALL ON FUNCTION public.update_my_profile_preferences(text, text, text)
+FROM PUBLIC, anon;
+
+GRANT EXECUTE ON FUNCTION public.update_my_profile_preferences(text, text, text)
+TO authenticated;
